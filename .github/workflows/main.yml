@@ -1,3 +1,5 @@
+
+            
 name: Build Signed Release APK
 
 on:
@@ -20,7 +22,7 @@ jobs:
 
       - name: Generate Permanent Release Keystore
         run: |
-          keytool -genkey -v -keystore release-key.jks -storepass ${{ secrets.KEYSTORE_PASSWORD }} -alias ${{ secrets.KEY_ALIAS }} -keypass ${{ secrets.KEYSTORE_PASSWORD }} -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Focus Study AI,O=Developer,C=IN"
+          keytool -genkey -v -keystore my-upload-key.jks -storepass ${{ secrets.KEYSTORE_PASSWORD }} -alias ${{ secrets.KEY_ALIAS }} -keypass ${{ secrets.KEYSTORE_PASSWORD }} -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Focus Study AI,O=Developer,C=IN"
 
       - name: Add Firebase & API Config
         run: |
@@ -38,20 +40,18 @@ jobs:
         with:
           gradle-version: 9.3.1
 
-      - name: Build Unsigned Release APK
+      - name: Build Signed Release APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: gradle assembleRelease
-
-      - name: Sign Release APK
-        run: |
-          BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | tail -n 1)
-          $BUILD_TOOLS/zipalign -v -p 4 app/build/outputs/apk/release/app-release-unsigned.apk app-aligned.apk
-          $BUILD_TOOLS/apksigner sign --ks release-key.jks --ks-key-alias ${{ secrets.KEY_ALIAS }} --ks-pass pass:${{ secrets.KEYSTORE_PASSWORD }} --key-pass pass:${{ secrets.KEYSTORE_PASSWORD }} --out FocusStudy-AI-Release.apk app-aligned.apk
 
       - name: Upload Signed APK and Keystore Backup
         uses: actions/upload-artifact@v4
         with:
           name: APKPure-Launch-Files
           path: |
-            FocusStudy-AI-Release.apk
-            release-key.jks
+            app/build/outputs/apk/release/*.apk
+            my-upload-key.jks
             
